@@ -18,15 +18,20 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, existsSync } from 'node:fs';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-copyFileSync(new URL('./entry.png', import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
+// The bundled image must exist before anything is written: without it
+// there is no entry to grade, so fail loudly instead of writing nothing.
+const bundled = new URL('./entry.png', import.meta.url);
+if (!existsSync(bundled)) throw new Error(`main.ts: bundled entry.png is missing next to main.ts (looked for ${bundled.pathname})`);
+
+copyFileSync(bundled, join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
 
 // The gate's limits (reference/gate.json). The gate refuses a picture past them, not this program, which copies it
 // either way; it names on stderr each limit entry.png is past, so a local run shows it before you submit.
-for (const line of pictureRefusals(new URL('./entry.png', import.meta.url), { max_bytes: 1048576, max_width: 1024, max_height: 1024 })) console.error(line);
+for (const line of pictureRefusals(bundled, { max_bytes: 1048576, max_width: 1024, max_height: 1024 })) console.error(line);
 
 // ---- picture refusals: this block is the same in every make.fun image kit's main.ts ----
 
